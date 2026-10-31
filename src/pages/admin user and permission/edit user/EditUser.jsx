@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { Eye, EyeOff } from "lucide-react";
 import { permissionGroups } from "../../../utils/adminUsersStorage";
+import { generateStrongPassword } from "../../../utils/password";
 import { adminUsersApi } from "../../../api/adminUsersApi";
 
 const EditUser = () => {
@@ -10,9 +12,11 @@ const EditUser = () => {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    password: "",
     phone: "",
     role: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [selectedPermissions, setSelectedPermissions] = useState([]);
   const [status, setStatus] = useState("Allowed");
   const [toastMessage, setToastMessage] = useState("");
@@ -34,6 +38,7 @@ const EditUser = () => {
       setFormData({
         name: user.name,
         email: user.email,
+        password: "",
         phone: user.phone === "N/A" ? "" : user.phone,
         role: user.role,
       });
@@ -68,6 +73,15 @@ const EditUser = () => {
     );
   };
 
+  const handleGeneratePassword = () => {
+    setFormData((previous) => ({
+      ...previous,
+      password: generateStrongPassword(),
+    }));
+    setShowPassword(true);
+    showToast("Strong password generated");
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     setErrorMessage("");
@@ -77,6 +91,7 @@ const EditUser = () => {
       await adminUsersApi.update(userId, {
         name: formData.name.trim(),
         email: formData.email.trim(),
+        password: formData.password,
         phone: formData.phone.trim(),
         isSuperadmin: formData.role.toLowerCase().includes("super"),
         permissions: selectedPermissions,
@@ -193,6 +208,39 @@ const EditUser = () => {
                 aria-label="Email"
                 className="h-7 w-60 rounded border border-[#d5d5d5] px-2 text-xs text-gray-700 outline-none focus:border-[#1d2464]"
               />
+            </div>
+
+            <div className="flex items-center border-b border-[#e5e5e5] pb-2">
+              <label className="w-36 px-2 text-xs font-semibold text-[#555]">Password:</label>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative flex items-center">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    placeholder="Enter a new password"
+                    aria-label="Password"
+                    autoComplete="new-password"
+                    className="h-7 w-60 rounded border border-[#d5d5d5] px-2 pr-8 text-xs text-gray-700 outline-none focus:border-[#1d2464]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    className="absolute right-2 cursor-pointer text-gray-500 hover:text-gray-700"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGeneratePassword}
+                  className="cursor-pointer text-xs font-medium text-[#0066cc] underline hover:text-[#004999]"
+                >
+                  Generate strong password
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center border-b border-[#e5e5e5] pb-2">

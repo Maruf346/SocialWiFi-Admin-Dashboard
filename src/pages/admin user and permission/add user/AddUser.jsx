@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { permissionGroups } from "../../../utils/adminUsersStorage";
+import { generateStrongPassword as createStrongPassword } from "../../../utils/password";
 import { adminUsersApi } from "../../../api/adminUsersApi";
 
 const AddUser = () => {
@@ -25,25 +26,7 @@ const AddUser = () => {
   };
 
   const generateStrongPassword = () => {
-    const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-    const lowercase = "abcdefghijkmnpqrstuvwxyz";
-    const numbers = "23456789";
-    const symbols = "!@#$%^&*";
-    const all = uppercase + lowercase + numbers + symbols;
-
-    let pwd = "";
-    pwd += uppercase[Math.floor(Math.random() * uppercase.length)];
-    pwd += lowercase[Math.floor(Math.random() * lowercase.length)];
-    pwd += numbers[Math.floor(Math.random() * numbers.length)];
-    pwd += symbols[Math.floor(Math.random() * symbols.length)];
-
-    for (let i = 4; i < 14; i++) {
-      pwd += all[Math.floor(Math.random() * all.length)];
-    }
-
-    // Shuffle
-    const shuffled = pwd.split("").sort(() => 0.5 - Math.random()).join("");
-    setFormData((prev) => ({ ...prev, password: shuffled }));
+    setFormData((prev) => ({ ...prev, password: createStrongPassword() }));
     setShowPassword(true);
     showToast("Strong password generated");
   };
