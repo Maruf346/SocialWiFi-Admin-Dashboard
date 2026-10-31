@@ -1,4 +1,5 @@
 import { authStorage } from "../utils/authStorage";
+import { getApiErrorMessage } from "../utils/apiError";
 
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "https://api.getrightroute.app/"
@@ -6,7 +7,7 @@ export const API_BASE_URL = (
 
 export class ApiError extends Error {
   constructor(message, { status, data } = {}) {
-    super(message);
+    super(typeof message === "string" ? message : getApiErrorMessage(message));
     this.name = "ApiError";
     this.status = status;
     this.data = data;
@@ -47,19 +48,6 @@ const parseResponse = async (response) => {
   }
 
   return response.blob();
-};
-
-const getErrorMessage = (data, fallback) => {
-  if (!data) return fallback;
-  if (typeof data === "string") return data;
-  if (data.message) return data.message;
-  if (data.detail) return data.detail;
-  if (data.error) return data.error;
-
-  const firstError = Object.values(data).flat?.()[0];
-  if (typeof firstError === "string") return firstError;
-
-  return fallback;
 };
 
 const refreshAccessToken = async () => {
@@ -134,7 +122,7 @@ export const apiRequest = async (path, options = {}) => {
   const data = await parseResponse(response);
 
   if (!response.ok) {
-    throw new ApiError(getErrorMessage(data, "Request failed"), {
+    throw new ApiError(getApiErrorMessage(data, "Request failed"), {
       status: response.status,
       data,
     });
