@@ -29,6 +29,17 @@ export const dashboardMenuGroups = [
     ],
   },
   {
+    title: "DISCOUNT CODES / COUPONS",
+    permission: "discount_codes",
+    items: [
+      {
+        label: "List / manage / create",
+        path: "/dashboard/coupons",
+        permissions: ["discount_codes.manage", "discount_codes"],
+      },
+    ],
+  },
+  {
     title: "USER ACCOUNT MANAGEMENT",
     permission: "user_accounts",
     items: [
@@ -139,6 +150,7 @@ const routePermissionRules = [
   { match: /^\/dashboard\/admin-user-list\/?$/, permissions: ["admin_users.list", "admin_users"] },
   { match: /^\/dashboard\/add-user\/?$/, permissions: ["admin_users.add", "admin_users"] },
   { match: /^\/dashboard\/edit-user\//, permissions: ["admin_users.list", "admin_users"] },
+  { match: /^\/dashboard\/coupons\/?$/, permissions: ["discount_codes.manage", "discount_codes"] },
   { match: /^\/dashboard\/single-user\/?$/, permissions: ["user_accounts.single", "user_accounts"] },
   { match: /^\/dashboard\/single-route-history\//, permissions: ["user_accounts.single", "user_accounts"] },
   { match: /^\/dashboard\/team-users\/?$/, permissions: ["user_accounts.teams", "user_accounts"] },

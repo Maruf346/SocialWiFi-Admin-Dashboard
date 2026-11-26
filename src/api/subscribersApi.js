@@ -2,13 +2,29 @@ import { apiRequest } from "./client";
 
 const formatDate = (value) => {
   if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
+  const str = String(value);
+  // Avoid UTC off-by-one shift for pure YYYY-MM-DD date strings
+  const dateOnlyMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnlyMatch) {
+    return `${dateOnlyMatch[2]}/${dateOnlyMatch[3]}/${dateOnlyMatch[1]}`;
+  }
+  const date = new Date(str);
+  if (Number.isNaN(date.getTime())) return str;
   return date.toLocaleDateString("en-US", {
     month: "2-digit",
     day: "2-digit",
     year: "numeric",
   });
+};
+
+const toIsoDateInput = (value) => {
+  if (!value) return "";
+  const str = String(value);
+  const dateOnlyMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (dateOnlyMatch) return `${dateOnlyMatch[1]}-${dateOnlyMatch[2]}-${dateOnlyMatch[3]}`;
+  const date = new Date(str);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString().slice(0, 10);
 };
 
 const formatDateTime = (value) => {
@@ -79,12 +95,49 @@ export const normalizeTeamSubscriber = (subscriber) => ({
   notes: subscriber.notes || "",
   raw: subscriber,
 });
+export const normalizeFleetAccount = (fleet) => ({
+  id: fleet.id,
+  uuid: fleet.uuid,
+  userId: fleet.user_id,
+  teamId: fleet.team_id,
+  name: fleet.full_name || fleet.company_name || fleet.email || "Unnamed fleet",
+  company: fleet.company_name || "",
+  email: fleet.email || "",
+  phone: fleet.phone || "",
+  dateSubscr: formatDate(fleet.sign_up_date || fleet.created_at),
+  signUpDate: formatDate(fleet.sign_up_date || fleet.created_at),
+  signUpDateInput: toIsoDateInput(fleet.sign_up_date || fleet.created_at),
+  nextPayment: formatDate(fleet.next_payment_date),
+  nextPaymentInput: toIsoDateInput(fleet.next_payment_date),
+  lastActive: formatDateTime(fleet.last_time_active),
+  status: fleet.status || "ACTIVE",
+  driverAllowance: fleet.driver_allowance ?? 100,
+  activeDrivers: fleet.active_drivers ?? 0,
+  price: fleet.price !== undefined && fleet.price !== null ? Number(fleet.price).toFixed(2) : "0.00",
+  priceFormatted: formatMoney(fleet.price),
+  billingType: fleet.billing_type || "MONTHLY",
+  discountPeriod: fleet.discount_period || "0",
+  discountAmount: fleet.discount_amount || "0",
+  state: fleet.state || "",
+  platform: fleet.platform || "Stripe",
+  locked: fleet.locked ? "Yes" : "No",
+  notes: fleet.notes || "",
+  stripeCustomerId: fleet.stripe_customer_id || "",
+  stripeSubscriptionId: fleet.stripe_subscription_id || "",
+  stripeInvoiceUrl: fleet.stripe_invoice_url || "",
+  stripeSyncStatus: fleet.stripe_sync_status || "PENDING",
+  stripeSyncError: fleet.stripe_sync_error || "",
+  welcomeEmailSentAt: fleet.welcome_email_sent_at || null,
+  raw: fleet,
+});
+
 const normalizeList = (response, normalizer) => {
   const data = response?.data ?? response?.results ?? response;
   const items = Array.isArray(data) ? data : data?.results || [];
   return {
     items: items.map(normalizer),
     count: response?.count ?? data?.count ?? items.length,
+    totalDrivers: response?.total_drivers ?? 0,
   };
 };
 
@@ -179,6 +232,75 @@ export const subscribersApi = {
       method: "POST",
     });
     return normalizeTeamSubscriber(response?.data || response);
+  },
+
+  async listFleets({ search, fromDate, toDate } = {}) {
+    const response = await apiRequest("/api/v1/admin/subscribers/fleets/", {
+      query: {
+        search: search || undefined,
+        from_date: fromDate || undefined,
+        to_date: toDate || undefined,
+      },
+    });
+    return normalizeList(response, normalizeFleetAccount);
+  },
+
+  async createFleet(payload) {
+    const response = await apiRequest("/api/v1/admin/subscribers/fleets/", {
+      method: "POST",
+      body: payload,
+    });
+    return normalizeFleetAccount(response?.data || response);
+  },
+
+  async updateFleet(id, payload) {
+    const response = await apiRequest(`/api/v1/admin/subscribers/fleets/${id}/`, {
+      method: "PATCH",
+      body: payload,
+    });
+    return normalizeFleetAccount(response?.data || response);
+  },
+
+  async deleteFleet(id) {
+    return apiRequest(`/api/v1/admin/subscribers/fleets/${id}/`, {
+      method: "DELETE",
+    });
+  },
+
+  async lockFleet(id) {
+    const response = await apiRequest(`/api/v1/admin/subscribers/fleets/${id}/lock/`, {
+      method: "POST",
+    });
+    return normalizeFleetAccount(response?.data || response);
+  },
+
+  async unlockFleet(id) {
+    const response = await apiRequest(`/api/v1/admin/subscribers/fleets/${id}/unlock/`, {
+      method: "POST",
+    });
+    return normalizeFleetAccount(response?.data || response);
+  },
+
+  async sendFleetWelcomeEmail(id, password) {
+    const body = password ? { password } : {};
+    const response = await apiRequest(`/api/v1/admin/subscribers/fleets/${id}/send-welcome-email/`, {
+      method: "POST",
+      body,
+    });
+    return {
+      message: response?.message || "Welcome email sent.",
+      fleet: normalizeFleetAccount(response?.data || response),
+    };
+  },
+
+  async syncFleetStripe(id) {
+    const response = await apiRequest(`/api/v1/admin/subscribers/fleets/${id}/sync-stripe/`, {
+      method: "POST",
+    });
+    return {
+      message: response?.message || "Stripe sync triggered.",
+      fleet: normalizeFleetAccount(response?.data || response),
+    };
   },
 };
 

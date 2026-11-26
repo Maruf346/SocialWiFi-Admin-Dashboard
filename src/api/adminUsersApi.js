@@ -4,6 +4,8 @@ export const permissionLabelToValue = {
   "ADMIN USERS & PERMISSIONS": "admin_users",
   "Admin user list": "admin_users.list",
   "Add user": "admin_users.add",
+  "DISCOUNT CODES / COUPONS": "discount_codes",
+  "List / manage / create": "discount_codes.manage",
   "REPORTING & ANALYTICS": "reporting_analytics",
   "Revenue metrics": "reporting_analytics.revenue_metrics",
   "USER ACCOUNT MANAGEMENT": "user_accounts",

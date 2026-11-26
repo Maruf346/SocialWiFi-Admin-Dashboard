@@ -1,4 +1,4 @@
-﻿import { apiRequest } from "./client";
+import { apiRequest } from "./client";
 
 const unwrap = (response) => response?.data || response;
 
@@ -17,6 +17,12 @@ export const financeApi = {
         query,
       })
     );
+  },
+
+  async listFleetPayments(query = {}) {
+    return await apiRequest("/api/v1/finance/fleet-payments/list/", {
+      query,
+    });
   },
 
   async listExpenses(query = {}) {

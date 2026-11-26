@@ -126,10 +126,10 @@ export const permissionGroups = [
   //   title: "SUBSCRIPTION PLANS",
   //   items: ["Plans list / edit / create"],
   // },
-  // {
-  //   title: "DISCOUNT CODES / COUPONS",
-  //   items: ["List / manage / create"],
-  // },
+  {
+    title: "DISCOUNT CODES / COUPONS",
+    items: ["List / manage / create"],
+  },
   {
     title: "REPORTING & ANALYTICS",
     items: ["Revenue metrics"],

@@ -39,6 +39,7 @@ import FleetUserRouteHistory from "../pages/user account manage/fleet user/Fleet
 import SubscriptionPayment from "../pages/income and expenses/subscription payment/SubscriptionPayment";
 import FleetPayments from "../pages/income and expenses/fleet payments/FleetPayments";
 import Expenses from "../pages/income and expenses/expenses/Expenses";
+import Coupons from "../pages/coupons/Coupons";
 import VerifyOtp from "../pages/auth/VerifyOtp";
 
 export const router = createBrowserRouter([
@@ -63,9 +64,10 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Dashboard /> },
-      {path: "admin-user-list", element: <AdminUserList />},
+        {path: "admin-user-list", element: <AdminUserList />},
         {path: "add-user", element: <AddUser />},
         {path: "edit-user/:userId", element: <EditUser />},
+        {path: "coupons", element: <Coupons />},
         {path: "audit-log", element: <AuditLog />},
         {path: "user-resources", element: <UserResource />},
         {path: "support-tickets", element: <SupportTicket />},

@@ -1,435 +1,37 @@
-import { useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router";
+import { subscribersApi } from "../../../api/subscribersApi";
+import { generateStrongPassword as buildStrongPassword } from "../../../utils/password";
 
-const initialFleetUsers = [
-  {
-    id: 1,
-    name: "Ethan Mercer",
-    company: "Mercer Freight LLC",
-    email: "ethanmercer@mercerfreight.com",
-    phone: "(555) 234-8901",
-    dateSubscr: "04/05/26",
-    signUpDate: "04/05/2026",
-    nextPayment: "05/05/2026",
-    lastActive: "09/22/2026 14:15",
-    status: "Active",
-    currentPlan: "10 drivers",
-    activeDrivers: 8,
-    price: "$89.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Texas",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 2,
-    name: "Caleb Dawson",
-    company: "Dawson Trucking",
-    email: "calebdawson@dawsontrucking.com",
-    phone: "(555) 345-9012",
-    dateSubscr: "04/18/26",
-    signUpDate: "04/18/2026",
-    nextPayment: "05/18/2026",
-    lastActive: "09/21/2026 09:30",
-    status: "Active",
-    currentPlan: "25 drivers",
-    activeDrivers: 21,
-    price: "$149.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "California",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 3,
-    name: "Ryan Whitaker",
-    company: "Whitaker Hauling",
-    email: "ryanwhitaker@whitakerhaul.com",
-    phone: "(555) 456-0123",
-    dateSubscr: "04/29/26",
-    signUpDate: "04/29/2026",
-    nextPayment: "05/29/2026",
-    lastActive: "09/22/2026 11:20",
-    status: "Active",
-    currentPlan: "5 drivers",
-    activeDrivers: 4,
-    price: "$49.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Ohio",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 4,
-    name: "Jason Hollis",
-    company: "Hollis Transport",
-    email: "jasonhollis@hollistransport.com",
-    phone: "(555) 567-1234",
-    dateSubscr: "05/07/26",
-    signUpDate: "05/07/2026",
-    nextPayment: "06/07/2026",
-    lastActive: "09/20/2026 16:45",
-    status: "Active",
-    currentPlan: "50 drivers",
-    activeDrivers: 42,
-    price: "$279.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Illinois",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 5,
-    name: "Derek Vaughn",
-    company: "Vaughn Freight",
-    email: "derekvaughn@vaughnfreight.com",
-    phone: "(555) 678-2345",
-    dateSubscr: "05/16/26",
-    signUpDate: "05/16/2026",
-    nextPayment: "06/16/2026",
-    lastActive: "09/19/2026 17:10",
-    status: "Active",
-    currentPlan: "10 drivers",
-    activeDrivers: 9,
-    price: "$89.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Florida",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 6,
-    name: "Marcus Bennett",
-    company: "Bennett Trucking",
-    email: "marcusbennett@bennetttrucking.com",
-    phone: "(555) 789-3456",
-    dateSubscr: "05/28/26",
-    signUpDate: "05/28/2026",
-    nextPayment: "06/28/2026",
-    lastActive: "09/22/2026 08:50",
-    status: "Active",
-    currentPlan: "25 drivers",
-    activeDrivers: 24,
-    price: "$149.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Georgia",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 7,
-    name: "Tyler Ramsey",
-    company: "Ramsey Haulage",
-    email: "tylerramsey@ramseyhaul.com",
-    phone: "(555) 890-4567",
-    dateSubscr: "06/03/26",
-    signUpDate: "06/03/2026",
-    nextPayment: "07/03/2026",
-    lastActive: "09/21/2026 13:25",
-    status: "Active",
-    currentPlan: "100 drivers",
-    activeDrivers: 88,
-    price: "$499.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Pennsylvania",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 8,
-    name: "Nathan Collins",
-    company: "Collins Freight",
-    email: "nathancollins@collinsfreight.com",
-    phone: "(555) 901-5678",
-    dateSubscr: "06/14/26",
-    signUpDate: "06/14/2026",
-    nextPayment: "07/14/2026",
-    lastActive: "09/22/2026 15:40",
-    status: "Active",
-    currentPlan: "10 drivers",
-    activeDrivers: 7,
-    price: "$89.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "North Carolina",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 9,
-    name: "Brandon Keller",
-    company: "Keller Transport",
-    email: "brandonkeller@kellertransport.com",
-    phone: "(555) 012-6789",
-    dateSubscr: "06/27/26",
-    signUpDate: "06/27/2026",
-    nextPayment: "07/27/2026",
-    lastActive: "09/22/2026 10:15",
-    status: "Active",
-    currentPlan: "25 drivers",
-    activeDrivers: 18,
-    price: "$149.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Texas",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 10,
-    name: "Trevor Lawson",
-    company: "Lawson Trucking Co.",
-    email: "trevorlawson@lawsontrucking.com",
-    phone: "(555) 123-7890",
-    dateSubscr: "07/06/26",
-    signUpDate: "07/06/2026",
-    nextPayment: "08/06/2026",
-    lastActive: "09/20/2026 10:15",
-    status: "Active",
-    currentPlan: "50 drivers",
-    activeDrivers: 39,
-    price: "$279.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Arizona",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 11,
-    name: "Garrett Monroe",
-    company: "Monroe Hauling",
-    email: "garrettmonroe@monroehaul.com",
-    phone: "(555) 234-8902",
-    dateSubscr: "07/15/26",
-    signUpDate: "07/15/2026",
-    nextPayment: "08/15/2026",
-    lastActive: "09/21/2026 12:00",
-    status: "Active",
-    currentPlan: "5 drivers",
-    activeDrivers: 5,
-    price: "$49.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Virginia",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 12,
-    name: "Cody Franklin",
-    company: "Franklin Freight",
-    email: "codyfranklin@franklinfreight.com",
-    phone: "(555) 345-9013",
-    dateSubscr: "07/24/26",
-    signUpDate: "07/24/2026",
-    nextPayment: "08/24/2026",
-    lastActive: "09/22/2026 07:45",
-    status: "Active",
-    currentPlan: "10 drivers",
-    activeDrivers: 10,
-    price: "$89.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Michigan",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 13,
-    name: "Austin Barrett",
-    company: "Barrett Transport",
-    email: "austinbarrett@barretttransport.com",
-    phone: "(555) 456-0124",
-    dateSubscr: "08/02/26",
-    signUpDate: "08/02/2026",
-    nextPayment: "09/02/2026",
-    lastActive: "09/18/2026 14:50",
-    status: "Active",
-    currentPlan: "25 drivers",
-    activeDrivers: 15,
-    price: "$149.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Washington",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 14,
-    name: "Jeremy Dalton",
-    company: "Dalton Trucking",
-    email: "jeremydalton@daltontrucking.com",
-    phone: "(555) 567-1235",
-    dateSubscr: "08/11/26",
-    signUpDate: "08/11/2026",
-    nextPayment: "09/11/2026",
-    lastActive: "09/19/2026 16:30",
-    status: "Active",
-    currentPlan: "10 drivers",
-    activeDrivers: 8,
-    price: "$89.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Tennessee",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 15,
-    name: "Logan Pierce",
-    company: "Pierce Haulage",
-    email: "loganpierce@piercehaul.com",
-    phone: "(555) 678-2346",
-    dateSubscr: "08/19/26",
-    signUpDate: "08/19/2026",
-    nextPayment: "09/19/2026",
-    lastActive: "09/21/2026 18:10",
-    status: "Active",
-    currentPlan: "50 drivers",
-    activeDrivers: 45,
-    price: "$279.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Missouri",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 16,
-    name: "Mitchell Hayes",
-    company: "Hayes Freight Lines",
-    email: "mitchellhayes@hayesfreight.com",
-    phone: "(555) 789-3457",
-    dateSubscr: "08/27/26",
-    signUpDate: "08/27/2026",
-    nextPayment: "09/27/2026",
-    lastActive: "09/22/2026 17:00",
-    status: "Active",
-    currentPlan: "5 drivers",
-    activeDrivers: 3,
-    price: "$49.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Indiana",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 17,
-    name: "Dustin Carver",
-    company: "Carver Transport",
-    email: "dustincarver@carvertransport.com",
-    phone: "(555) 890-4568",
-    dateSubscr: "09/03/26",
-    signUpDate: "09/03/2026",
-    nextPayment: "10/03/2026",
-    lastActive: "09/22/2026 09:15",
-    status: "Active",
-    currentPlan: "25 drivers",
-    activeDrivers: 20,
-    price: "$149.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Wisconsin",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 18,
-    name: "Kyle Brennan",
-    company: "Brennan Trucking",
-    email: "kylebrennan@brennantrucking.com",
-    phone: "(555) 901-5679",
-    dateSubscr: "09/08/26",
-    signUpDate: "09/08/2026",
-    nextPayment: "10/08/2026",
-    lastActive: "09/21/2026 11:40",
-    status: "Active",
-    currentPlan: "10 drivers",
-    activeDrivers: 6,
-    price: "$89.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Colorado",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 19,
-    name: "Travis Morgan",
-    company: "Morgan Hauling",
-    email: "travismorgan@morganhaul.com",
-    phone: "(555) 012-6780",
-    dateSubscr: "09/14/26",
-    signUpDate: "09/14/2026",
-    nextPayment: "10/14/2026",
-    lastActive: "09/22/2026 13:05",
-    status: "Active",
-    currentPlan: "100 drivers",
-    activeDrivers: 74,
-    price: "$499.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Maryland",
-    platform: "Android",
-    locked: "No",
-    notes: "",
-  },
-  {
-    id: 20,
-    name: "Eric Chandler",
-    company: "Chandler Freight",
-    email: "ericchandler@chandlerfreight.com",
-    phone: "(555) 123-7891",
-    dateSubscr: "09/20/26",
-    signUpDate: "09/20/2026",
-    nextPayment: "10/20/2026",
-    lastActive: "09/20/2026 15:20",
-    status: "Active",
-    currentPlan: "10 drivers",
-    activeDrivers: 9,
-    price: "$89.00/mo",
-    discountPeriod: "0",
-    discountAmount: "0",
-    state: "Minnesota",
-    platform: "iOS",
-    locked: "No",
-    notes: "",
-  },
-];
+const emptyFleetForm = () => ({
+  fullName: "",
+  company: "",
+  email: "",
+  phone: "",
+  password: "",
+  signUpDate: new Date().toISOString().slice(0, 10),
+  nextPaymentDate: "",
+  driverAllowance: "100",
+  price: "",
+  billingType: "MONTHLY",
+  discountPeriod: "0",
+  discountAmount: "0",
+  state: "",
+  platform: "Stripe",
+  notes: "",
+  status: "ACTIVE",
+});
 
 const FleetUser = () => {
   const navigate = useNavigate();
-  const [fleets, setFleets] = useState(initialFleetUsers);
-  const [selectedIds, setSelectedIds] = useState([]); // No fleet preselected on land
-  const [activeFleetId, setActiveFleetId] = useState(null); // No fleet preselected on land
+  const [fleets, setFleets] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalDriversCount, setTotalDriversCount] = useState(0);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [activeFleetId, setActiveFleetId] = useState(null);
+  const [isCreating, setIsCreating] = useState(false);
+
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [appliedFromDate, setAppliedFromDate] = useState("");
@@ -437,107 +39,136 @@ const FleetUser = () => {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [editFormData, setEditFormData] = useState(emptyFleetForm);
+  const [lastPasswordsById, setLastPasswordsById] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [toastMessage, setToastMessage] = useState("");
 
-  // Get active fleet object
-  const activeFleet = useMemo(() => {
-    return fleets.find((t) => t.id === activeFleetId) || null;
-  }, [fleets, activeFleetId]);
+  const PAGE_SIZE = 20;
 
-  // Form state for editable fields in FLEET INFO panel
-  const [editFormData, setEditFormData] = useState({
-    company: "",
-    email: "",
-    phone: "",
-    newPassword: "",
-    notes: "",
-    status: "Active",
-    currentPlan: "25 drivers",
-    state: "",
-  });
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(""), 3000);
+  };
+
+  const fetchFleets = useCallback(
+    () =>
+      subscribersApi.listFleets({
+        search,
+        fromDate: appliedFromDate,
+        toDate: appliedToDate,
+      }),
+    [search, appliedFromDate, appliedToDate]
+  );
+
+  const loadFleets = useCallback(async () => {
+    setLoading(true);
+    setErrorMessage("");
+    try {
+      const res = await fetchFleets();
+      setFleets(res.items);
+      setTotalCount(res.count);
+      setTotalDriversCount(res.totalDrivers);
+    } catch (err) {
+      setErrorMessage(err.message || "Unable to load fleet accounts.");
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchFleets]);
+
+  useEffect(() => {
+    let active = true;
+    fetchFleets()
+      .then((res) => {
+        if (!active) return;
+        setErrorMessage("");
+        setFleets(res.items);
+        setTotalCount(res.count);
+        setTotalDriversCount(res.totalDrivers);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMessage(err.message || "Unable to load fleet accounts.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchFleets]);
+
+  const activeFleet = useMemo(
+    () => fleets.find((t) => t.id === activeFleetId) || null,
+    [fleets, activeFleetId]
+  );
+
+  const paginatedFleets = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return fleets.slice(start, start + PAGE_SIZE);
+  }, [fleets, currentPage]);
+
+  const totalPages = Math.max(1, Math.ceil(fleets.length / PAGE_SIZE));
 
   const generateStrongPassword = () => {
-    const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-    const lowercase = "abcdefghijkmnpqrstuvwxyz";
-    const numbers = "23456789";
-    const symbols = "!@#$%^&*";
-    const all = uppercase + lowercase + numbers + symbols;
-
-    let pwd = "";
-    pwd += uppercase[Math.floor(Math.random() * uppercase.length)];
-    pwd += lowercase[Math.floor(Math.random() * lowercase.length)];
-    pwd += numbers[Math.floor(Math.random() * numbers.length)];
-    pwd += symbols[Math.floor(Math.random() * symbols.length)];
-
-    for (let i = 4; i < 14; i++) {
-      pwd += all[Math.floor(Math.random() * all.length)];
-    }
-
-    const shuffled = pwd.split("").sort(() => 0.5 - Math.random()).join("");
-    setEditFormData((prev) => ({ ...prev, newPassword: shuffled }));
+    const generated = buildStrongPassword(14);
+    setEditFormData((prev) => ({ ...prev, password: generated }));
     setShowPassword(true);
     showToast("Strong password generated");
   };
 
-  // Keep form data synced when active fleet changes
+  const handleStartCreateAccount = () => {
+    setIsCreating(true);
+    setActiveFleetId(null);
+    setSelectedIds([]);
+    setEditFormData(emptyFleetForm());
+    setShowPassword(true);
+    setErrorMessage("");
+  };
+
   const handleSelectFleet = (fleet) => {
+    setIsCreating(false);
     setActiveFleetId(fleet.id);
     setEditFormData({
+      fullName: fleet.name || "",
       company: fleet.company || "",
-      email: fleet.email,
+      email: fleet.email || "",
       phone: fleet.phone || "",
-      newPassword: "",
+      password: "",
+      signUpDate: fleet.signUpDateInput || "",
+      nextPaymentDate: fleet.nextPaymentInput || "",
+      driverAllowance: String(fleet.driverAllowance ?? 100),
+      price: fleet.price || "0.00",
+      billingType: fleet.billingType || "MONTHLY",
+      discountPeriod: fleet.discountPeriod || "0",
+      discountAmount: fleet.discountAmount || "0",
+      state: fleet.state || "",
+      platform: fleet.platform || "Stripe",
       notes: fleet.notes || "",
-      status: fleet.status,
-      currentPlan: fleet.currentPlan,
-      state: fleet.state,
+      status: fleet.status || "ACTIVE",
     });
     setShowPassword(false);
-    // Add to selected checkbox if not present
     if (!selectedIds.includes(fleet.id)) {
       setSelectedIds([fleet.id]);
     }
   };
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(""), 2500);
-  };
-
-  // Filter & Search logic
-  const filteredFleets = useMemo(() => {
-    return fleets.filter((fleet) => {
-      const matchSearch =
-        fleet.name.toLowerCase().includes(search.toLowerCase()) ||
-        fleet.email.toLowerCase().includes(search.toLowerCase()) ||
-        (fleet.company && fleet.company.toLowerCase().includes(search.toLowerCase()));
-
-      if (!matchSearch) return false;
-
-      // Optional date range filter
-      if (appliedFromDate && fleet.signUpDate < appliedFromDate) return false;
-      if (appliedToDate && fleet.signUpDate > appliedToDate) return false;
-
-      return true;
-    });
-  }, [fleets, search, appliedFromDate, appliedToDate]);
-
-  // Total metrics
-  const totalCount = 79;
-  const totalDriversCount = 412;
-
   const isAllVisibleSelected =
-    filteredFleets.length > 0 &&
-    filteredFleets.every((t) => selectedIds.includes(t.id));
+    paginatedFleets.length > 0 &&
+    paginatedFleets.every((t) => selectedIds.includes(t.id));
 
   const handleToggleSelectAll = (checked) => {
     if (checked) {
-      const allVisibleIds = filteredFleets.map((t) => t.id);
-      setSelectedIds(Array.from(new Set([...selectedIds, ...allVisibleIds])));
+      const visibleIds = paginatedFleets.map((t) => t.id);
+      setSelectedIds(Array.from(new Set([...selectedIds, ...visibleIds])));
     } else {
-      const visibleIdSet = new Set(filteredFleets.map((t) => t.id));
-      setSelectedIds(selectedIds.filter((id) => !visibleIdSet.has(id)));
+      const visibleSet = new Set(paginatedFleets.map((t) => t.id));
+      setSelectedIds(selectedIds.filter((id) => !visibleSet.has(id)));
     }
   };
 
@@ -551,21 +182,32 @@ const FleetUser = () => {
   const handleApplyDateRange = () => {
     setAppliedFromDate(fromDate);
     setAppliedToDate(toDate);
+    setCurrentPage(1);
     showToast("Date filter applied");
   };
 
-  // Bottom action buttons
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (selectedIds.length === 0) {
       showToast("No fleets selected to delete");
       return;
     }
-    setFleets((prev) => prev.filter((t) => !selectedIds.includes(t.id)));
-    if (selectedIds.includes(activeFleetId)) {
-      setActiveFleetId(null);
+    setIsSaving(true);
+    setErrorMessage("");
+    try {
+      await Promise.all(selectedIds.map((id) => subscribersApi.deleteFleet(id)));
+      if (selectedIds.includes(activeFleetId)) {
+        setActiveFleetId(null);
+        setIsCreating(false);
+        setEditFormData(emptyFleetForm());
+      }
+      setSelectedIds([]);
+      showToast("Selected fleets deleted successfully");
+      await loadFleets();
+    } catch (err) {
+      setErrorMessage(err.message || "Unable to delete selected fleets.");
+    } finally {
+      setIsSaving(false);
     }
-    setSelectedIds([]);
-    showToast("Selected fleets deleted successfully");
   };
 
   const handleDownload = () => {
@@ -576,25 +218,31 @@ const FleetUser = () => {
       "Phone",
       "Date Subscribed",
       "Next Payment",
-      "Plan",
+      "Driver Allowance",
       "Active Drivers",
       "Status",
       "Price",
+      "Billing",
+      "Discount Period",
+      "Discount Amount",
       "State",
       "Platform",
       "Locked",
     ];
-    const rows = filteredFleets.map((t) => [
+    const rows = fleets.map((t) => [
       `"${t.name}"`,
       `"${t.company}"`,
       `"${t.email}"`,
       `"${t.phone}"`,
       `"${t.dateSubscr}"`,
       `"${t.nextPayment}"`,
-      `"${t.currentPlan}"`,
+      `"${t.driverAllowance}"`,
       `"${t.activeDrivers}"`,
       `"${t.status}"`,
-      `"${t.price}"`,
+      `"${t.priceFormatted}"`,
+      `"${t.billingType}"`,
+      `"${t.discountPeriod}"`,
+      `"${t.discountAmount}"`,
       `"${t.state}"`,
       `"${t.platform}"`,
       `"${t.locked}"`,
@@ -602,9 +250,8 @@ const FleetUser = () => {
     const csvContent =
       "data:text/csv;charset=utf-8," +
       [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", encodeURI(csvContent));
     link.setAttribute("download", "fleets_export.csv");
     document.body.appendChild(link);
     link.click();
@@ -621,129 +268,207 @@ const FleetUser = () => {
     setSearch("");
     setSelectedIds([]);
     setActiveFleetId(null);
+    setIsCreating(false);
+    setEditFormData(emptyFleetForm());
+    setCurrentPage(1);
     showToast("Filters and selection reset");
   };
 
-  const handleLock = () => {
+  const handleLock = async () => {
     if (selectedIds.length === 0) {
       showToast("No fleets selected to lock");
       return;
     }
-    setFleets((prev) =>
-      prev.map((t) => (selectedIds.includes(t.id) ? { ...t, locked: "Yes" } : t))
-    );
-    showToast("Selected fleets locked");
+    setIsSaving(true);
+    try {
+      await Promise.all(selectedIds.map((id) => subscribersApi.lockFleet(id)));
+      showToast("Selected fleets locked");
+      await loadFleets();
+    } catch (err) {
+      setErrorMessage(err.message || "Unable to lock selected fleets.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleUnlock = () => {
+  const handleUnlock = async () => {
     if (selectedIds.length === 0) {
       showToast("No fleets selected to unlock");
       return;
     }
-    setFleets((prev) =>
-      prev.map((t) => (selectedIds.includes(t.id) ? { ...t, locked: "No" } : t))
-    );
-    showToast("Selected fleets unlocked");
+    setIsSaving(true);
+    try {
+      await Promise.all(selectedIds.map((id) => subscribersApi.unlockFleet(id)));
+      showToast("Selected fleets unlocked");
+      await loadFleets();
+    } catch (err) {
+      setErrorMessage(err.message || "Unable to unlock selected fleets.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Side Panel Save & Cancel
-  const handleSaveFleetInfo = (e) => {
+  const handleSaveFleetInfo = async (e) => {
     e.preventDefault();
-    if (!activeFleet) {
-      showToast("Please select a fleet first");
+    if (!isCreating && !activeFleet) {
+      showToast("Click CREATE NEW ACCOUNT or select a fleet first");
       return;
     }
-    setFleets((prev) =>
-      prev.map((t) =>
-        t.id === activeFleet.id
-          ? {
-              ...t,
-              company: editFormData.company,
-              email: editFormData.email,
-              phone: editFormData.phone,
-              ...(editFormData.newPassword ? { password: editFormData.newPassword } : {}),
-              notes: editFormData.notes,
-              status: editFormData.status,
-              currentPlan: editFormData.currentPlan,
-              state: editFormData.state,
-            }
-          : t
-      )
-    );
-    setEditFormData((prev) => ({ ...prev, newPassword: "" }));
-    showToast("Fleet information saved successfully");
+
+    setIsSaving(true);
+    setErrorMessage("");
+    try {
+      const cleanPrice = String(editFormData.price || "0").replace(/[$,\s/a-zA-Z]/g, "");
+      const payload = {
+        full_name: editFormData.fullName.trim(),
+        company_name: editFormData.company.trim(),
+        email: editFormData.email.trim(),
+        phone: editFormData.phone.trim(),
+        sign_up_date: editFormData.signUpDate || undefined,
+        next_payment_date: editFormData.nextPaymentDate || null,
+        driver_allowance: Number(editFormData.driverAllowance || 100),
+        price: cleanPrice ? Number(cleanPrice) : 0,
+        billing_type: editFormData.billingType || "MONTHLY",
+        discount_period: editFormData.discountPeriod || "0",
+        discount_amount: editFormData.discountAmount || "0",
+        state: editFormData.state.trim(),
+        platform: editFormData.platform.trim() || "Stripe",
+        notes: editFormData.notes,
+        status: editFormData.status || "ACTIVE",
+      };
+      if (editFormData.password) {
+        payload.password = editFormData.password;
+      }
+
+      let saved;
+      if (isCreating) {
+        saved = await subscribersApi.createFleet(payload);
+        showToast("New fleet account created");
+      } else {
+        saved = await subscribersApi.updateFleet(activeFleet.id, payload);
+        showToast("Fleet information saved");
+      }
+
+      if (editFormData.password && saved?.id) {
+        setLastPasswordsById((prev) => ({
+          ...prev,
+          [saved.id]: editFormData.password,
+        }));
+      }
+
+      await loadFleets();
+      setIsCreating(false);
+      setActiveFleetId(saved.id);
+      setSelectedIds([saved.id]);
+      setEditFormData((prev) => ({ ...prev, password: "" }));
+    } catch (err) {
+      setErrorMessage(err.message || "Unable to save fleet account.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancelFleetInfo = () => {
-    if (activeFleet) {
-      setEditFormData({
-        company: activeFleet.company || "",
-        email: activeFleet.email,
-        phone: activeFleet.phone || "",
-        newPassword: "",
-        notes: activeFleet.notes || "",
-        status: activeFleet.status,
-        currentPlan: activeFleet.currentPlan,
-        state: activeFleet.state,
-      });
-      setShowPassword(false);
-      showToast("Changes discarded");
-    } else {
-      setActiveFleetId(null);
+    setActiveFleetId(null);
+    setIsCreating(false);
+    setEditFormData(emptyFleetForm());
+    setShowPassword(false);
+    setErrorMessage("");
+  };
+
+  const handleSendWelcomeEmail = async () => {
+    if (!activeFleet) {
+      showToast("Save or select a fleet account before sending email");
+      return;
+    }
+    setIsSendingEmail(true);
+    setErrorMessage("");
+    try {
+      const pwToInclude = editFormData.password || lastPasswordsById[activeFleet.id] || "";
+      const res = await subscribersApi.sendFleetWelcomeEmail(activeFleet.id, pwToInclude);
+      showToast(res.message);
+      await loadFleets();
+    } catch (err) {
+      setErrorMessage(err.message || "Unable to send fleet welcome email.");
+    } finally {
+      setIsSendingEmail(false);
     }
   };
 
+  const handleSyncStripe = async () => {
+    if (!activeFleet) return;
+    setIsSaving(true);
+    try {
+      const res = await subscribersApi.syncFleetStripe(activeFleet.id);
+      showToast(res.message);
+      await loadFleets();
+    } catch (err) {
+      setErrorMessage(err.message || "Stripe sync failed.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const showForm = isCreating || Boolean(activeFleet);
+
   return (
     <div className="min-h-full bg-white px-2 py-3 text-[13px] text-[#555] md:px-8 md:py-6">
-      {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 rounded bg-[#151d56] px-4 py-2.5 text-sm text-white shadow-lg transition-all">
           {toastMessage}
         </div>
       )}
 
-      {/* Header Info */}
-      <div className="mb-4">
-        <div className="mb-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-          Mock data notice: Fleet user records are currently placeholder data. Live fleet API integration is intentionally paused until backend fleet logic is ready.
+      {/* Header Info & CREATE NEW ACCOUNT */}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="mb-2 text-xl font-normal text-[#999] md:text-2xl">Manage fleets</h1>
+          <div className="space-y-0.5 font-bold text-[#222]">
+            <p>Total: {totalCount}</p>
+            <p>Total drivers: {totalDriversCount}</p>
+          </div>
         </div>
-        <h1 className="mb-2 text-xl font-normal text-[#999] md:text-2xl">Manage fleets</h1>
-        <div className="space-y-0.5 font-bold text-[#222]">
-          <p>Total: {totalCount}</p>
-          <p>Total drivers: {totalDriversCount}</p>
-        </div>
+
+        <button
+          type="button"
+          onClick={handleStartCreateAccount}
+          className="rounded bg-[#ff823d] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#e56f2d] cursor-pointer"
+        >
+          CREATE NEW ACCOUNT
+        </button>
       </div>
+
+      {errorMessage && (
+        <div className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {errorMessage}
+        </div>
+      )}
 
       {/* Main Grid: Left Table & Right Side Panel */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr] 2xl:grid-cols-[1.6fr_1fr]">
-        {/* Left Column: Date Range / Search, Table, Stats, Action Buttons */}
+        {/* Left Column */}
         <section className="flex flex-col min-w-0">
-          {/* Date Range & Search Row */}
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[#666]">Date Range:</span>
-              <span className="text-[#666] ml-1">From</span>
-              <div className="relative inline-flex items-center">
-                <input
-                  type="date"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                  className="h-6 w-28 rounded border border-[#ccc] bg-white px-1.5 text-xs outline-none"
-                />
-              </div>
+              <span className="ml-1 text-[#666]">From</span>
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="h-6 w-28 rounded border border-[#ccc] bg-white px-1.5 text-xs outline-none"
+              />
               <span className="text-[#666]">To</span>
-              <div className="relative inline-flex items-center">
-                <input
-                  type="date"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                  className="h-6 w-28 rounded border border-[#ccc] bg-white px-1.5 text-xs outline-none"
-                />
-              </div>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="h-6 w-28 rounded border border-[#ccc] bg-white px-1.5 text-xs outline-none"
+              />
               <button
                 type="button"
                 onClick={handleApplyDateRange}
-                className="h-6 rounded border border-[#ccc] bg-[#efefef] px-2.5 text-xs font-normal text-[#333] hover:bg-[#e4e4e4] active:bg-[#d5d5d5] cursor-pointer"
+                className="h-6 rounded border border-[#ccc] bg-[#efefef] px-2.5 text-xs text-[#333] hover:bg-[#e4e4e4] cursor-pointer"
               >
                 Go
               </button>
@@ -755,24 +480,31 @@ const FleetUser = () => {
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && setSearch(searchInput.trim())}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    setSearch(searchInput.trim());
+                    setCurrentPage(1);
+                  }
+                }}
                 className="h-6 w-32 rounded border border-[#ccc] bg-white px-2 text-xs outline-none md:w-44"
               />
               <button
                 type="button"
-                onClick={() => setSearch(searchInput.trim())}
-                className="h-6 rounded border border-[#ccc] bg-[#efefef] px-2.5 text-xs font-normal text-[#333] hover:bg-[#e4e4e4] active:bg-[#d5d5d5] cursor-pointer"
+                onClick={() => {
+                  setSearch(searchInput.trim());
+                  setCurrentPage(1);
+                }}
+                className="h-6 rounded border border-[#ccc] bg-[#efefef] px-2.5 text-xs text-[#333] hover:bg-[#e4e4e4] cursor-pointer"
               >
                 Go
               </button>
             </div>
           </div>
 
-          {/* Table Container */}
           <div className="overflow-x-auto border border-[#eee]">
             <table className="w-full min-w-[540px] border-collapse text-left text-xs">
               <thead>
-                <tr className="h-8 border-b border-[#eee] bg-[#f3f3f3] uppercase text-[#888] font-normal">
+                <tr className="h-8 border-b border-[#eee] bg-[#f3f3f3] uppercase text-[#888]">
                   <th className="w-8 px-2 text-center">
                     <input
                       type="checkbox"
@@ -784,21 +516,27 @@ const FleetUser = () => {
                   </th>
                   <th className="px-3 py-1 font-semibold tracking-wider">NAME</th>
                   <th className="px-3 py-1 font-semibold tracking-wider">EMAIL</th>
-                  <th className="px-3 py-1 font-semibold tracking-wider">DATE<br className="sm:hidden" />SUBSCR</th>
-                  <th className="w-16 px-2 py-1 text-center font-semibold tracking-wider">EDIT/<br className="sm:hidden" />VIEW</th>
+                  <th className="px-3 py-1 font-semibold tracking-wider">DATE SUBSCR</th>
+                  <th className="w-16 px-2 py-1 text-center font-semibold tracking-wider">EDIT/VIEW</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredFleets.length === 0 ? (
+                {loading ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-[#888]">
-                      No fleets found matching criteria.
+                      Loading fleet accounts...
+                    </td>
+                  </tr>
+                ) : paginatedFleets.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-[#888]">
+                      No fleet accounts found. Click CREATE NEW ACCOUNT to add one.
                     </td>
                   </tr>
                 ) : (
-                  filteredFleets.map((fleet) => {
+                  paginatedFleets.map((fleet) => {
                     const isSelected = selectedIds.includes(fleet.id);
-                    const isActive = activeFleetId === fleet.id;
+                    const isActive = activeFleetId === fleet.id && !isCreating;
                     return (
                       <tr
                         key={fleet.id}
@@ -822,18 +560,19 @@ const FleetUser = () => {
                         </td>
                         <td className="px-3 py-1 font-normal text-[#444] whitespace-nowrap">
                           {fleet.name}
+                          {fleet.locked === "Yes" && (
+                            <span className="ml-1.5 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
+                              Locked
+                            </span>
+                          )}
                         </td>
-                        <td className="px-3 py-1 text-[#666] whitespace-nowrap">
-                          {fleet.email}
-                        </td>
-                        <td className="px-3 py-1 text-[#666] whitespace-nowrap">
-                          {fleet.dateSubscr}
-                        </td>
+                        <td className="px-3 py-1 text-[#666] whitespace-nowrap">{fleet.email}</td>
+                        <td className="px-3 py-1 text-[#666] whitespace-nowrap">{fleet.dateSubscr}</td>
                         <td className="px-2 py-1 text-center" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => handleSelectFleet(fleet)}
-                            className="text-[#777] hover:text-[#ff823d] p-0.5 cursor-pointer inline-flex items-center justify-center"
+                            className="inline-flex items-center justify-center p-0.5 text-[#777] hover:text-[#ff823d] cursor-pointer"
                             aria-label={`Edit ${fleet.name}`}
                           >
                             <Pencil size={15} />
@@ -847,11 +586,12 @@ const FleetUser = () => {
             </table>
           </div>
 
-          {/* Table Bottom Meta & Pagination */}
           <div className="flex flex-wrap items-center justify-between border-b border-[#eee] py-2 text-xs text-[#777]">
             <span>{selectedIds.length} of {totalCount} selected</span>
-            <span>1-{filteredFleets.length} of {totalCount} users</span>
-            <div className="flex items-center gap-1.5 underline cursor-pointer">
+            <span>
+              {fleets.length === 0 ? "0" : `${(currentPage - 1) * PAGE_SIZE + 1}-${Math.min(currentPage * PAGE_SIZE, fleets.length)}`} of {totalCount} users
+            </span>
+            <div className="flex items-center gap-1.5 underline">
               <button
                 type="button"
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
@@ -859,27 +599,19 @@ const FleetUser = () => {
               >
                 Previous
               </button>
-              <span
-                onClick={() => setCurrentPage(1)}
-                className={`px-0.5 cursor-pointer ${currentPage === 1 ? "font-bold text-black" : ""}`}
-              >
-                1
-              </span>
-              <span
-                onClick={() => setCurrentPage(2)}
-                className={`px-0.5 cursor-pointer ${currentPage === 2 ? "font-bold text-black" : ""}`}
-              >
-                2
-              </span>
-              <span
-                onClick={() => setCurrentPage(3)}
-                className={`px-0.5 cursor-pointer ${currentPage === 3 ? "font-bold text-black" : ""}`}
-              >
-                3
-              </span>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => setCurrentPage(page)}
+                  className={`px-0.5 cursor-pointer ${currentPage === page ? "font-bold text-black" : ""}`}
+                >
+                  {page}
+                </button>
+              ))}
               <button
                 type="button"
-                onClick={() => setCurrentPage(currentPage + 1)}
+                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                 className="hover:text-black cursor-pointer"
               >
                 Next
@@ -887,26 +619,26 @@ const FleetUser = () => {
             </div>
           </div>
 
-          {/* Table Action Buttons */}
           <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-lg border border-[#e7e7e7] bg-[#fafafa] p-2.5">
             <button
               type="button"
               onClick={handleDelete}
-              className="rounded bg-[#ff823d] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#e56f2d] cursor-pointer"
+              disabled={isSaving}
+              className="rounded bg-[#ff823d] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#e56f2d] cursor-pointer disabled:opacity-50"
             >
               DELETE
             </button>
             <button
               type="button"
               onClick={handleDownload}
-              className="rounded bg-[#151d56] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0e143d] cursor-pointer"
+              className="rounded bg-[#151d56] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0e143d] cursor-pointer"
             >
               DOWNLOAD
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="rounded bg-[#151d56] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0e143d] cursor-pointer"
+              className="rounded bg-[#151d56] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0e143d] cursor-pointer"
             >
               RESET
             </button>
@@ -914,14 +646,16 @@ const FleetUser = () => {
               <button
                 type="button"
                 onClick={handleLock}
-                className="rounded bg-[#cc0000] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#a60000] cursor-pointer"
+                disabled={isSaving}
+                className="rounded bg-[#cc0000] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#a60000] cursor-pointer disabled:opacity-50"
               >
                 LOCK
               </button>
               <button
                 type="button"
                 onClick={handleUnlock}
-                className="rounded bg-[#cc0000] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#a60000] cursor-pointer"
+                disabled={isSaving}
+                className="rounded bg-[#cc0000] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#a60000] cursor-pointer disabled:opacity-50"
               >
                 UNLOCK
               </button>
@@ -929,98 +663,77 @@ const FleetUser = () => {
           </div>
         </section>
 
-        {/* Right Column: FLEET INFO Side Panel & Buttons */}
+        {/* Right Column: FLEET INFO Panel */}
         <section className="flex flex-col min-w-0">
-          <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[#999]">
-            FLEET INFO
+          <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#999]">
+            <span>FLEET INFO</span>
+            {activeFleet && !isCreating && (
+              <button
+                type="button"
+                onClick={handleSyncStripe}
+                className="text-[10px] font-semibold text-[#151d56] underline cursor-pointer"
+              >
+                Stripe: {activeFleet.stripeSyncStatus}
+              </button>
+            )}
           </div>
 
-          {/* Side Panel Content Box */}
           <div className="flex-1 overflow-y-auto border border-[#ccc] bg-white p-3.5 min-h-[380px] max-h-[610px] text-xs space-y-2.5">
-            {activeFleet ? (
+            {showForm ? (
               <form onSubmit={handleSaveFleetInfo} id="fleetInfoForm" className="space-y-2 text-[#555]">
-                <h2 className="text-sm font-bold text-[#222] mb-1">
-                  {activeFleet.name}
-                </h2>
+                <div>
+                  <input
+                    type="text"
+                    required
+                    value={editFormData.fullName}
+                    onChange={(e) => setEditFormData({ ...editFormData, fullName: e.target.value })}
+                    placeholder="Enter First/Last Name"
+                    className="h-7 w-full rounded-sm border border-[#ccc] px-2 text-xs font-semibold text-[#222] outline-none focus:border-[#ff823d] placeholder:font-normal placeholder:text-[#aaa]"
+                  />
+                </div>
 
-                {/* Company field */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                   <label className="w-28 font-bold text-[#333]">Company:</label>
                   <input
                     type="text"
                     value={editFormData.company}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, company: e.target.value })
-                    }
+                    onChange={(e) => setEditFormData({ ...editFormData, company: e.target.value })}
                     placeholder="Leave blank if not available"
                     className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d] placeholder:text-[#aaa]"
                   />
                 </div>
 
-                {/* Email field */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                   <label className="w-28 font-bold text-[#333]">Email:</label>
                   <input
                     type="email"
+                    required
                     value={editFormData.email}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, email: e.target.value })
-                    }
+                    onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
                     className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
                   />
                 </div>
 
-                {/* Phone field */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                   <label className="w-28 font-bold text-[#333]">Phone:</label>
                   <input
                     type="text"
                     value={editFormData.phone}
-                    onChange={(e) =>
-                      setEditFormData({ ...editFormData, phone: e.target.value })
-                    }
+                    onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
                     placeholder="Contact phone number if available"
                     className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d] placeholder:text-[#aaa]"
                   />
                 </div>
 
-                {/* Commented out previous password display field - Existing passwords are not displayed or retrieved for security */}
-                {/*
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                  <label className="w-28 font-bold text-[#333]">Password:</label>
-                  <div className="relative flex-1">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      value={editFormData.password}
-                      onChange={(e) =>
-                        setEditFormData({ ...editFormData, password: e.target.value })
-                      }
-                      className="h-7 w-full rounded-sm border border-[#ccc] px-2 pr-7 text-xs text-[#444] outline-none focus:border-[#ff823d]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
-                      aria-label="Toggle password visibility"
-                    >
-                      {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </button>
-                  </div>
-                </div>
-                */}
-
-                {/* Reset / Change Password field */}
                 <div className="space-y-1">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                    <label className="w-28 font-bold text-[#333]">Reset Password:</label>
+                    <label className="w-28 font-bold text-[#333]">Password:</label>
                     <div className="relative flex-1">
                       <input
                         type={showPassword ? "text" : "password"}
-                        value={editFormData.newPassword || ""}
-                        onChange={(e) =>
-                          setEditFormData({ ...editFormData, newPassword: e.target.value })
-                        }
-                        placeholder="Enter new password to reset"
+                        value={editFormData.password}
+                        onChange={(e) => setEditFormData({ ...editFormData, password: e.target.value })}
+                        placeholder={isCreating ? "Generate or enter password" : "Leave blank to keep current"}
                         className="h-7 w-full rounded-sm border border-[#ccc] px-2 pr-7 text-xs text-[#444] outline-none focus:border-[#ff823d] placeholder:text-[#aaa]"
                       />
                       <button
@@ -1044,111 +757,163 @@ const FleetUser = () => {
                   </div>
                 </div>
 
-                {/* Info Display Fields */}
-                <div className="pt-1 space-y-1.5">
-                  <p>
-                    <strong className="font-bold text-[#333]">Sign-up date:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.signUpDate}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Next payment:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.nextPayment}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Last time active:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.lastActive}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Account status:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.status}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Current plan:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.currentPlan}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Active drivers:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.activeDrivers}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Price:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.price}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Discount period:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.discountPeriod}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Discount amount:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.discountAmount}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">State:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.state}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Platform:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.platform}</span>
-                  </p>
-                  <p>
-                    <strong className="font-bold text-[#333]">Locked:</strong>{" "}
-                    <span className="text-[#666]">{activeFleet.locked}</span>
-                  </p>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">Sign-up date:</label>
+                  <input
+                    type="date"
+                    value={editFormData.signUpDate}
+                    onChange={(e) => setEditFormData({ ...editFormData, signUpDate: e.target.value })}
+                    className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                  />
                 </div>
 
-                {/* Notes Textarea */}
-                <div className="pt-1">
-                  <label className="block font-bold text-[#333] mb-1">Notes:</label>
-                  <textarea
-                    rows={6}
-                    value={editFormData.notes}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">Next payment:</label>
+                  <input
+                    type="date"
+                    value={editFormData.nextPaymentDate}
                     onChange={(e) =>
-                      setEditFormData({ ...editFormData, notes: e.target.value })
+                      setEditFormData({ ...editFormData, nextPaymentDate: e.target.value })
                     }
-                    placeholder="Text field box where we can type in info about this user such as notes from tech support, etc."
-                    className="w-full rounded-sm border border-[#ccc] p-2 text-xs text-[#444] outline-none focus:border-[#ff823d] placeholder:text-[#aaa] resize-y"
+                    className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">Driver allowance:</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={editFormData.driverAllowance}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, driverAllowance: e.target.value })
+                    }
+                    className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">Price ($ USD):</label>
+                  <div className="flex flex-1 gap-1.5">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={editFormData.price}
+                      onChange={(e) => setEditFormData({ ...editFormData, price: e.target.value })}
+                      placeholder="1850.00"
+                      className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                    />
+                    <select
+                      value={editFormData.billingType}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, billingType: e.target.value })
+                      }
+                      className="h-7 rounded-sm border border-[#ccc] bg-white px-1.5 text-xs outline-none focus:border-[#ff823d]"
+                    >
+                      <option value="MONTHLY">Monthly</option>
+                      <option value="YEARLY">Yearly</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">Discount period:</label>
+                  <input
+                    type="text"
+                    value={editFormData.discountPeriod}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, discountPeriod: e.target.value })
+                    }
+                    className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">Discount amount:</label>
+                  <input
+                    type="text"
+                    value={editFormData.discountAmount}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, discountAmount: e.target.value })
+                    }
+                    className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">State:</label>
+                  <input
+                    type="text"
+                    value={editFormData.state}
+                    onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })}
+                    className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                  <label className="w-28 font-bold text-[#333]">Platform:</label>
+                  <input
+                    type="text"
+                    value={editFormData.platform}
+                    onChange={(e) => setEditFormData({ ...editFormData, platform: e.target.value })}
+                    className="h-7 flex-1 rounded-sm border border-[#ccc] px-2 text-xs text-[#444] outline-none focus:border-[#ff823d]"
+                  />
+                </div>
+
+                <div className="pt-1">
+                  <label className="mb-1 block font-bold text-[#333]">Notes:</label>
+                  <textarea
+                    rows={4}
+                    value={editFormData.notes}
+                    onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
+                    placeholder="Notes about this fleet account..."
+                    className="w-full resize-y rounded-sm border border-[#ccc] p-2 text-xs text-[#444] outline-none focus:border-[#ff823d] placeholder:text-[#aaa]"
                   />
                 </div>
               </form>
             ) : (
               <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-[#888]">
-                <p className="text-sm">Select an user to edit/view details.</p>
+                <p className="text-sm">Select a fleet account to edit/view details, or click CREATE NEW ACCOUNT.</p>
               </div>
             )}
           </div>
 
-          {/* Side Panel Action Buttons */}
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 rounded-lg border border-[#e7e7e7] bg-[#fafafa] p-2.5">
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-[#e7e7e7] bg-[#fafafa] p-2.5">
             <button
               type="submit"
               form="fleetInfoForm"
-              disabled={!activeFleet}
-              className={`rounded px-5 py-1.5 text-xs font-semibold text-white transition-colors ${
-                activeFleet
-                  ? "bg-[#ff823d] hover:bg-[#e56f2d] cursor-pointer"
-                  : "bg-[#ff823d]/50 cursor-not-allowed"
-              }`}
+              disabled={!showForm || isSaving}
+              className="rounded bg-[#ff823d] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#e56f2d] disabled:opacity-50 cursor-pointer"
             >
-              SAVE
+              {isSaving ? "SAVING..." : "SAVE"}
             </button>
             <button
               type="button"
-              onClick={() => navigate("/dashboard")}
-              className="rounded bg-[#151d56] px-5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0e143d] cursor-pointer"
+              onClick={() => {
+                if (!activeFleet) return;
+                navigate(`/dashboard/team-manager/${encodeURIComponent(activeFleet.email)}`);
+              }}
+              disabled={!activeFleet || isCreating}
+              className="rounded bg-[#151d56] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0e143d] disabled:opacity-50 cursor-pointer"
             >
               DASHBOARD
             </button>
             <button
               type="button"
               onClick={handleCancelFleetInfo}
-              disabled={!activeFleet}
-              className={`rounded px-5 py-1.5 text-xs font-semibold text-white transition-colors ${
-                activeFleet
-                  ? "bg-[#151d56] hover:bg-[#0e143d] cursor-pointer"
-                  : "bg-[#151d56]/50 cursor-not-allowed"
-              }`}
+              disabled={!showForm || isSaving}
+              className="rounded bg-[#151d56] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0e143d] disabled:opacity-50 cursor-pointer"
             >
               CANCEL
+            </button>
+            <button
+              type="button"
+              onClick={handleSendWelcomeEmail}
+              disabled={!activeFleet || isCreating || isSendingEmail}
+              className="ml-auto rounded bg-[#ff823d] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#e56f2d] disabled:opacity-50 cursor-pointer"
+            >
+              {isSendingEmail ? "SENDING..." : "SEND EMAIL"}
             </button>
           </div>
         </section>
@@ -1158,4 +923,3 @@ const FleetUser = () => {
 };
 
 export default FleetUser;
-
